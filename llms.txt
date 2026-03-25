@@ -1,0 +1,21 @@
+# turnscope
+
+> Score multi-turn LLM agent trajectories to identify wasteful steps, optimal early-stopping points, and high-value turns.
+
+## Docs
+
+- [README](README.md): Overview, install, usage, API reference
+- [SPEC](SPEC.md): Original requirements, research papers, reference repos
+
+## Source Files
+
+- [internal/trace/types.go](internal/trace/types.go): Core data types — Trace, Turn, TurnScore, TraceSummary, GlobalStats, Role constants
+- [internal/trace/store.go](internal/trace/store.go): Thread-safe in-memory trace store with Add, Get, List, Delete, Len
+- [internal/ingestion/parser.go](internal/ingestion/parser.go): AutoParser — format auto-detection and dispatch for OTLP JSON, LangChain, generic JSON, and JSONL
+- [internal/ingestion/otel.go](internal/ingestion/otel.go): OTelParser — parses OTLP JSON exports, groups spans by traceId, extracts LLM attributes
+- [internal/ingestion/langchain.go](internal/ingestion/langchain.go): LangChainParser (messages array) and GenericParser (turns/messages array with role/input/output fields)
+- [internal/scoring/belief.go](internal/scoring/belief.go): BeliefEngine — TF cosine similarity between accumulated turn context and the reference answer
+- [internal/scoring/infogain.go](internal/scoring/infogain.go): InfoGainScorer — computes per-turn marginal belief updates B(t) - B(t-1) per the IGPO framework
+- [internal/scoring/marginal.go](internal/scoring/marginal.go): MarginalAnalyzer — early-stop detection, wasteful turn flagging, top-N turn ranking, TraceSummary population
+- [internal/scoring/aggregator.go](internal/scoring/aggregator.go): Aggregator — orchestrates scorer and analyzer; ComputeGlobalStats across all traces
+- [internal/pruning/optimizer.go](internal/pruning/optimizer.go): Optimizer — removes wasteful turns from trajectories, enforces MinTurns, returns PruneResult with savings fraction
